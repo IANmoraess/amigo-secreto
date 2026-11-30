@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleCheck, Send } from 'lucide-react';
+import { CircleCheck, Send, Share2 } from 'lucide-react';
 import Alert from '../Alert.jsx';
 import Button from '../Button.jsx';
 import Card from '../Card.jsx';
@@ -12,6 +12,38 @@ import CopyButton from '../CopyButton.jsx';
  */
 function buildRevealLink(token) {
   return `${window.location.origin}/sorteio#${encodeURIComponent(token)}`;
+}
+
+async function shareParticipantLink(link, onShared) {
+  const url = buildRevealLink(link.token);
+  const message = [
+    '🎁 *Amigo Secreto*',
+    '',
+    `Olá, ${link.name}!`,
+    'Seu link individual para descobrir quem você tirou:',
+    url,
+    '',
+    '🔒 Guarde segredo e não compartilhe este link com ninguém.',
+  ].join('\n');
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: 'Amigo Secreto',
+        text: message,
+      });
+      onShared();
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+        onShared();
+      }
+    }
+    return;
+  }
+
+  window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  onShared();
 }
 
 /**
@@ -94,13 +126,24 @@ export default function LinkDistribution({ links, onFinish }) {
                 )}
                 {link.name}
               </span>
-              <CopyButton
-                text={buildRevealLink(link.token)}
-                variant={copied ? 'secondary' : 'coral'}
-                label="Copiar link"
-                srLabel={`de ${link.name}`}
-                onCopied={() => markCopied(link.participantId)}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyButton
+                  text={buildRevealLink(link.token)}
+                  variant={copied ? 'secondary' : 'coral'}
+                  label="Copiar link"
+                  srLabel={`de ${link.name}`}
+                  onCopied={() => markCopied(link.participantId)}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => shareParticipantLink(link, () => markCopied(link.participantId))}
+                  aria-label={`Compartilhar link de ${link.name}`}
+                  title="Compartilhar"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
             </li>
           );
         })}
